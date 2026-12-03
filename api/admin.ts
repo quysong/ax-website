@@ -8,6 +8,7 @@ import {
   imageSlots,
 } from "../src/image-slots.js";
 import { getManagedImageUrls } from "../src/blob-images.js";
+import { getBlobToken } from "../src/blob-token.js";
 import {
   getAvailableMusicTracks,
   getTrackBlob,
@@ -46,7 +47,7 @@ function authorizeAdmin(request: Request): Response | null {
 }
 
 function requireBlobToken(): Response | null {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!getBlobToken()) {
     return jsonResponse(
       {
         error:
@@ -108,6 +109,7 @@ export async function POST(request: Request): Promise<Response> {
     const result = await handleUpload({
       body,
       request,
+      token: getBlobToken(),
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const authError = authorizeAdmin(request);
         if (authError) {
@@ -197,12 +199,19 @@ export async function POST(request: Request): Promise<Response> {
           throw new Error("Completed upload does not match an image slot.");
         }
 
-        const { blobs } = await list({ prefix: getImageBlobPrefix(slot.id) });
+        const token = getBlobToken();
+        const { blobs } = await list({
+          prefix: getImageBlobPrefix(slot.id),
+          token,
+        });
         const previousImages = blobs.filter(
           (existingBlob) => existingBlob.pathname !== blob.pathname,
         );
         if (previousImages.length > 0) {
-          await del(previousImages.map((oldBlob) => oldBlob.url));
+          await del(
+            previousImages.map((oldBlob) => oldBlob.url),
+            { token },
+          );
         }
       },
     });
@@ -295,7 +304,7 @@ export async function DELETE(request: Request): Promise<Response> {
       (item) => item.pathname !== track.pathname,
     );
     await writeMusicPlaylist(remaining);
-    await del(track.url);
+    await del(track.url, { token: getBlobToken() });
     return jsonResponse({ musicTracks: remaining });
   } catch (error) {
     console.error("Could not delete the Vercel Blob music track.", error);

@@ -1,4 +1,5 @@
 import { list, put } from "@vercel/blob";
+import { getBlobToken } from "./blob-token.js";
 
 export type MusicTrack = {
   pathname: string;
@@ -12,7 +13,10 @@ export const MUSIC_PLAYLIST_PATH = "wedding/music/playlist.json";
 export const MAX_MUSIC_TRACKS = 30;
 
 async function getStoredTracks(): Promise<MusicTrack[]> {
-  const { blobs } = await list({ prefix: MUSIC_TRACK_PREFIX });
+  const { blobs } = await list({
+    prefix: MUSIC_TRACK_PREFIX,
+    token: getBlobToken(),
+  });
   return blobs
     .filter((blob) => blob.pathname.toLowerCase().endsWith(".mp3"))
     .sort((a, b) => a.uploadedAt.getTime() - b.uploadedAt.getTime())
@@ -39,7 +43,10 @@ export async function readMusicPlaylist(): Promise<MusicTrack[]> {
   const storedByPath = new Map(
     storedTracks.map((track) => [track.pathname, track]),
   );
-  const { blobs } = await list({ prefix: MUSIC_PLAYLIST_PATH });
+  const { blobs } = await list({
+    prefix: MUSIC_PLAYLIST_PATH,
+    token: getBlobToken(),
+  });
   const manifest = blobs.find((blob) => blob.pathname === MUSIC_PLAYLIST_PATH);
   if (!manifest) return storedTracks.slice(0, MAX_MUSIC_TRACKS);
 
@@ -75,6 +82,7 @@ export async function writeMusicPlaylist(
     addRandomSuffix: false,
     allowOverwrite: true,
     cacheControlMaxAge: 0,
+    token: getBlobToken(),
   });
 }
 
@@ -94,7 +102,7 @@ export async function getTrackBlob(
   pathname: string,
 ): Promise<{ url: string; pathname: string } | undefined> {
   if (!pathname.startsWith(MUSIC_TRACK_PREFIX)) return undefined;
-  const { blobs } = await list({ prefix: pathname });
+  const { blobs } = await list({ prefix: pathname, token: getBlobToken() });
   const blob = blobs.find(
     (item) => item.pathname === pathname && item.pathname.toLowerCase().endsWith(".mp3"),
   );

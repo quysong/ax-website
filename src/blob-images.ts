@@ -1,4 +1,5 @@
 import { list } from "@vercel/blob";
+import { getBlobToken } from "./blob-token.js";
 import {
   getImageBlobPrefix,
   imageSlots,
@@ -8,7 +9,7 @@ import {
 export async function getManagedImageUrls(): Promise<
   Partial<Record<ImageSlotId, string>>
 > {
-  const { blobs } = await list({ prefix: "wedding/" });
+  const { blobs } = await list({ prefix: "wedding/", token: getBlobToken() });
   const images: Partial<Record<ImageSlotId, string>> = {};
 
   for (const slot of imageSlots) {
