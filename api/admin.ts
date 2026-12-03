@@ -79,8 +79,15 @@ export async function GET(request: Request): Promise<Response> {
     });
   } catch (error) {
     console.error("Could not list wedding images from Vercel Blob.", error);
+    const tokenRejected =
+      error instanceof Error &&
+      /access denied|valid token/i.test(error.message);
     return jsonResponse(
-      { error: "Could not read the Vercel Blob image store." },
+      {
+        error: tokenRejected
+          ? "Vercel Blob rejected BLOB_READ_WRITE_TOKEN. Verify that it is the read-write token for the Blob store connected to this Vercel project."
+          : "Could not read the Vercel Blob image store.",
+      },
       503,
     );
   }

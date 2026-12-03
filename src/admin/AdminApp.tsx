@@ -18,6 +18,7 @@ import {
   isSupportedImageType,
   type ImageSlotId,
 } from "../image-slots";
+import { optimizeImageForBlob } from "./image-processing";
 
 type ManagedSlot = {
   id: ImageSlotId;
@@ -696,6 +697,7 @@ function AdminApp() {
         previewUrl,
         slot.width,
         slot.height,
+        slot.id === "opening-wax-seal",
       );
       if (optimizedFile.size > 20 * 1024 * 1024) {
         throw new Error("Ảnh sau khi tối ưu cần nhỏ hơn 20 MB.");
@@ -730,7 +732,14 @@ function AdminApp() {
         delete next[slot.id];
         return next;
       });
-      setMessage(`Đã cập nhật "${slot.label}".`);
+      const deployNote = slot.id.startsWith("opening-")
+        ? " Bản prerender sẽ dùng ảnh mới sau lần deploy tiếp theo."
+        : "";
+      setMessage(
+        slot.id === "opening-wax-seal"
+          ? `Đã cập nhật "${slot.label}" và tách nền ảnh.${deployNote}`
+          : `Đã cập nhật "${slot.label}".${deployNote}`,
+      );
     } catch (error) {
       if (previewUrl && previewUrls.current.get(slot.id) !== previewUrl) {
         URL.revokeObjectURL(previewUrl);
@@ -781,7 +790,8 @@ function AdminApp() {
       <Title>Quản lý hình ảnh & nhạc</Title>
       <Intro>
         Tải ảnh mới cho từng vị trí trên thiệp. Ảnh được lưu trên Vercel Blob
-        và thay thế ảnh hiện tại ở vị trí đã chọn.
+        và thay thế ảnh hiện tại ở vị trí đã chọn. Ba vị trí “Mở thiệp” đầu
+        tiên dành cho nền, phong bì và con dấu AX.
       </Intro>
 
       {checkingSession ? (
@@ -833,12 +843,21 @@ function AdminApp() {
               />
               <div className="content">
                 <h2>{slot.label}</h2>
-                <code>Vercel Blob · wedding/{slot.id}/</code>
+                <code>
+                  Vercel Blob · {getImageBlobPath(slot.id, "image/webp")}
+                </code>
                 <p className="guidance">
                   Gợi ý: {slot.width} × {slot.height} px (tỷ lệ{" "}
                   {getAspectRatio(slot.width, slot.height)}). Ảnh sẽ được căn
                   giữa và cắt vừa khung xem trước; ảnh lưu lên Blob được tối ưu
                   WebP theo tỷ lệ gốc.
+                  {slot.id === "opening-wax-seal" && (
+                    <>
+                      {" "}
+                      Nền màu kem sẽ được tách tự động và ảnh được cắt sát viền
+                      con dấu.
+                    </>
+                  )}
                   <br />
                   Kéo ảnh vào khung hoặc nhấn “THAY ẢNH” để tải lên.
                 </p>
@@ -1016,46 +1035,6 @@ function getAspectRatio(width: number, height: number): string {
     [a, b] = [b, a % b];
   }
   return `${width / a}:${height / a}`;
-}
-
-async function optimizeImageForBlob(
-  sourceUrl: string,
-  maxWidth: number,
-  maxHeight: number,
-): Promise<File> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const loadedImage = new Image();
-    loadedImage.onload = () => resolve(loadedImage);
-    loadedImage.onerror = () => reject(new Error("Không thể đọc tệp hình ảnh."));
-    loadedImage.src = sourceUrl;
-  });
-  const scale = Math.min(
-    1,
-    maxWidth / image.naturalWidth,
-    maxHeight / image.naturalHeight,
-  );
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Không thể tối ưu ảnh trên trình duyệt này.");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-  const webp = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (result) =>
-        result
-          ? resolve(result)
-          : reject(new Error("Không thể chuyển ảnh sang định dạng WebP.")),
-      "image/webp",
-      0.84,
-    );
-  });
-
-  return new File([webp], "image.webp", {
-    type: "image/webp",
-    lastModified: Date.now(),
-  });
 }
 
 function ImagePreview({

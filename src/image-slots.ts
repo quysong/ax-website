@@ -1,5 +1,23 @@
 export const imageSlots = [
   {
+    id: "opening-background",
+    label: "Mở thiệp — nền hoa",
+    width: 1365,
+    height: 768,
+  },
+  {
+    id: "opening-envelope",
+    label: "Mở thiệp — phong bì",
+    width: 1074,
+    height: 676,
+  },
+  {
+    id: "opening-wax-seal",
+    label: "Mở thiệp — con dấu AX",
+    width: 204,
+    height: 204,
+  },
+  {
     id: "hero",
     label: "Ảnh bìa",
     width: 1400,
@@ -46,6 +64,11 @@ export const supportedImageTypes = [
   "image/avif",
 ] as const;
 export type SupportedImageType = (typeof supportedImageTypes)[number];
+const imageFilenameBySlot: Partial<Record<ImageSlotId, string>> = {
+  "opening-background": "wedding-background",
+  "opening-envelope": "wedding-envelope",
+  "opening-wax-seal": "wedding-wax-seal",
+};
 
 export function isSupportedImageType(
   contentType: string,
@@ -71,5 +94,6 @@ export function getImageBlobPath(
     "image/webp": "webp",
     "image/avif": "avif",
   };
-  return `${getImageBlobPrefix(slotId)}image.${extensionByType[contentType]}`;
+  const filename = imageFilenameBySlot[slotId] ?? "image";
+  return `${getImageBlobPrefix(slotId)}${filename}.${extensionByType[contentType]}`;
 }

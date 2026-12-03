@@ -13,10 +13,10 @@ or deployment behavior.
 - Venue: **Diamond Place 3**, 333 Nguyễn Văn Luông, phường Phú Lâm, Hồ Chí Minh.
   The supplied map link is
   <https://maps.app.goo.gl/FZy8cqXpXVY5Sgv8A>.
-- The visual direction is warm, romantic, pastel scrapbook/editorial: a
-  clickable animated invitation envelope, a photo-led story, wedding details,
-  gallery slideshow, guest wishes, RSVP, and a light animated scene of the
-  couple emerging from a house.
+- The opening is a quiet-luxury dusty-burgundy composition using the approved
+  Blob-managed paper background, envelope, and AX seal. The remaining invitation
+  includes a photo-led story, wedding details, gallery slideshow, guest wishes,
+  RSVP, and a light animated scene of the couple emerging from a house.
 - Keep the experience responsive, polished on mobile, accessible, and fast.
   Respect `prefers-reduced-motion`; avoid blocking the initial invitation with
   large images or audio.
@@ -45,10 +45,13 @@ or deployment behavior.
 
 - Image and music management share the admin UI. `/admin/home` is the
   authenticated destination; `/admin` is the login entry.
-- Image slots are defined in `src/image-slots.ts`: hero, two story images, and
-  three gallery images. Their recommended dimensions are displayed in admin.
+- Image slots are defined in `src/image-slots.ts`: opening background,
+  envelope, AX wax seal, hero, two story images, and three gallery images.
+  Their recommended dimensions are displayed in admin.
 - Image upload supports file selection and drag/drop, responsive previews,
-  client-side WebP conversion/scaling, and upload to public Vercel Blob.
+  client-side WebP conversion/scaling, and upload to public Vercel Blob. The
+  opening wax-seal slot removes a connected ivory matte, preserves the inner
+  monogram, trims to the antialiased edge, and keeps transparency.
 - Music admin supports MP3 files (up to 30 MB each, at most 30 tracks), title
   editing, enable/disable, ordering, and deletion. Order and enabled state are
   stored in the Blob playlist manifest.
@@ -82,7 +85,18 @@ current deployment.
 - Vercel Blob is the storage layer; Cloudinary is no longer used.
 - Wedding photos and audio are public assets. Do not upload content without
   permission to make it publicly accessible.
-- `src/blob-images.ts` selects the latest Blob image for each slot.
+- `src/blob-images.ts` selects the latest Blob image for each slot. Opening
+  design assets use the existing image upload flow and are returned by
+  `GET /api/images` under `opening-background`, `opening-envelope`, and
+  `opening-wax-seal`; they are stored in Blob under their matching
+  `wedding/opening-*/` prefixes with descriptive WebP filenames. Blob is the
+  persistent image store; there is no separate image database/config record.
+- `src/entry-server.tsx` reads the current opening URLs during prerender when
+  `BLOB_READ_WRITE_TOKEN` is present, and `scripts/prerender.mjs` embeds the
+  URLs and preloads the three critical assets. The client still refreshes the
+  image list from `GET /api/images` and caches the public URLs locally. After
+  replacing an opening asset in Admin, redeploy to refresh the prerendered
+  image URLs and preload hints.
 - `src/music.ts` reads/writes `wedding/music/playlist.json` and lists MP3 files
   under `wedding/music/tracks/`. If the playlist manifest is absent, existing
   MP3 files are recovered in upload-time order (up to the track limit) and

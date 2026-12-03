@@ -5,10 +5,11 @@ import { pathToFileURL } from 'node:url';
 const projectRoot = process.cwd();
 const htmlPath = resolve(projectRoot, 'dist/index.html');
 const serverEntryPath = resolve(projectRoot, 'dist-server/entry-server.js');
-const { render } = await import(pathToFileURL(serverEntryPath).href);
-const { html, styleTags } = render();
+const { getPrerenderImageUrls, render } = await import(pathToFileURL(serverEntryPath).href);
+const imageUrls = await getPrerenderImageUrls();
+const { html, styleTags } = render(imageUrls);
 
-if (!html.includes('Hẹn gặp bạn nhé!') || !html.includes('Chuyện chúng mình')) {
+if (!html.includes('Hẹn gặp bạn nhé!') || !html.includes('WELCOME TO OUR WEDDING')) {
   throw new Error('Prerendered HTML is missing wedding content.');
 }
 
@@ -23,6 +24,34 @@ document = document.replace(
   rootPlaceholder,
   `<div id="root">${html}</div>`,
 );
-document = document.replace('</head>', `${styleTags}\n  </head>`);
+const criticalImageSlots = [
+  'opening-background',
+  'opening-envelope',
+  'opening-wax-seal',
+];
+const preloadLinks = criticalImageSlots.flatMap((slotId) => {
+  const url = imageUrls[slotId];
+  if (!url) return [];
+  const parsedUrl = new URL(url);
+  if (parsedUrl.protocol !== 'https:') {
+    throw new Error(`Managed image URL for "${slotId}" must use HTTPS.`);
+  }
+  const fetchPriority =
+    slotId === 'opening-background' ? ' fetchpriority="high"' : '';
+  const escapedUrl = url
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;');
+  return [
+    `<link rel="preload" as="image" href="${escapedUrl}"${fetchPriority} />`,
+  ];
+});
+const imageUrlBootstrap = `<script id="wedding-image-urls" type="application/json">${JSON.stringify(
+  imageUrls,
+).replaceAll('<', '\\u003c')}</script>`;
+document = document.replace(
+  '</head>',
+  `${preloadLinks.join('\n')}\n${imageUrlBootstrap}\n${styleTags}\n  </head>`,
+);
 
 await writeFile(htmlPath, document);
