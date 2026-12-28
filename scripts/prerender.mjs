@@ -9,7 +9,7 @@ const { getPrerenderImageUrls, render } = await import(pathToFileURL(serverEntry
 const imageUrls = await getPrerenderImageUrls();
 const { html, styleTags } = render(imageUrls);
 
-if (!html.includes('Hẹn gặp bạn nhé!') || !html.includes('WELCOME TO OUR WEDDING')) {
+if (!html.includes('Hẹn gặp bạn nhé!') || !html.includes('THE WEDDING OF')) {
   throw new Error('Prerendered HTML is missing wedding content.');
 }
 
@@ -24,6 +24,19 @@ document = document.replace(
   rootPlaceholder,
   `<div id="root">${html}</div>`,
 );
+const escapeHtmlAttr = (value) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;');
+
+const assertHttpsUrl = (slotId, url) => {
+  const parsedUrl = new URL(url);
+  if (parsedUrl.protocol !== 'https:') {
+    throw new Error(`Managed image URL for "${slotId}" must use HTTPS.`);
+  }
+};
+
 const criticalImageSlots = [
   'opening-background',
   'opening-envelope',
@@ -32,20 +45,31 @@ const criticalImageSlots = [
 const preloadLinks = criticalImageSlots.flatMap((slotId) => {
   const url = imageUrls[slotId];
   if (!url) return [];
-  const parsedUrl = new URL(url);
-  if (parsedUrl.protocol !== 'https:') {
-    throw new Error(`Managed image URL for "${slotId}" must use HTTPS.`);
-  }
+  assertHttpsUrl(slotId, url);
   const fetchPriority =
     slotId === 'opening-background' ? ' fetchpriority="high"' : '';
-  const escapedUrl = url
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;');
   return [
-    `<link rel="preload" as="image" href="${escapedUrl}"${fetchPriority} />`,
+    `<link rel="preload" as="image" href="${escapeHtmlAttr(url)}"${fetchPriority} />`,
   ];
 });
+
+const heroDesktopBg = imageUrls['bg-hero-desktop'];
+const heroMobileBg = imageUrls['bg-hero-mobile'] || heroDesktopBg;
+if (heroDesktopBg) {
+  assertHttpsUrl('bg-hero-desktop', heroDesktopBg);
+  preloadLinks.push(
+    `<link rel="preload" as="image" href="${escapeHtmlAttr(heroDesktopBg)}" media="(min-width: 768px)" />`,
+  );
+}
+if (heroMobileBg) {
+  assertHttpsUrl(
+    imageUrls['bg-hero-mobile'] ? 'bg-hero-mobile' : 'bg-hero-desktop',
+    heroMobileBg,
+  );
+  preloadLinks.push(
+    `<link rel="preload" as="image" href="${escapeHtmlAttr(heroMobileBg)}" media="(max-width: 767px)" />`,
+  );
+}
 const imageUrlBootstrap = `<script id="wedding-image-urls" type="application/json">${JSON.stringify(
   imageUrls,
 ).replaceAll('<', '\\u003c')}</script>`;

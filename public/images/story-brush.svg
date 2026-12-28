@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80" preserveAspectRatio="none">
+  <defs>
+    <filter id="bristles">
+      <feTurbulence baseFrequency=".05 .7" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#bristles)" fill="#fbe7cd" d="M8 44Q15 10 44 9Q165 3 272 9L287 15L279 20L296 24L281 28L293 41L282 43L290 51L275 55L280 59Q270 74 226 72L35 73L15 68L21 64L5 58L13 52L5 50Z"/>
+</svg>

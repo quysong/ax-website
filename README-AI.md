@@ -30,6 +30,10 @@ or deployment behavior.
 
 ### Invitation (`src/App.tsx`)
 
+- After the envelope opens, the Hero introduces the Polaroids, then writes the
+  invitation using the schedule in `src/hero-handwriting.ts`. The SVG paths and
+  text masks share one pen. Scrolling, reduced motion, or an interrupted intro
+  reveals the finished invitation. Hero autoplay is gated on completion.
 - Envelope opening transition, countdown, story, event information, map link,
   photo gallery, RSVP form, public wishes, and floating music player.
 - The gallery is a three-image slideshow with previous/next controls,

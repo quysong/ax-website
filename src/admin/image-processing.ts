@@ -3,6 +3,9 @@ export async function optimizeImageForBlob(
   maxWidth: number,
   maxHeight: number,
   removeWaxBackground = false,
+  preserveQrSharpness = false,
+  highQualityWebp = false,
+  preserveTransparency = false,
 ): Promise<File> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const loadedImage = new Image();
@@ -20,24 +23,44 @@ export async function optimizeImageForBlob(
   canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Không thể tối ưu ảnh trên trình duyệt này.");
+  context.imageSmoothingEnabled = !preserveQrSharpness;
+  if (!preserveQrSharpness) {
+    context.imageSmoothingQuality = "high";
+  }
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   const outputCanvas = removeWaxBackground
     ? removeWaxSealBackground(canvas)
     : canvas;
 
-  const webp = await new Promise<Blob>((resolve, reject) => {
+  const targetType = preserveQrSharpness || preserveTransparency
+    ? "image/png"
+    : "image/webp";
+  const filename = preserveQrSharpness ? "image.png" : "image.webp";
+  const quality = preserveQrSharpness || preserveTransparency
+    ? undefined
+    : removeWaxBackground || highQualityWebp
+      ? 0.92
+      : 0.86;
+
+  const encoded = await new Promise<Blob>((resolve, reject) => {
     outputCanvas.toBlob(
       (result) =>
         result
           ? resolve(result)
-          : reject(new Error("Không thể chuyển ảnh sang định dạng WebP.")),
-      "image/webp",
-      removeWaxBackground ? 0.92 : 0.84,
+          : reject(
+              new Error(
+                preserveQrSharpness
+                  ? "Không thể xử lý ảnh mã QR sang PNG."
+                  : "Không thể chuyển ảnh sang định dạng WebP.",
+              ),
+            ),
+      targetType,
+      quality,
     );
   });
 
-  return new File([webp], "image.webp", {
-    type: "image/webp",
+  return new File([encoded], filename, {
+    type: targetType,
     lastModified: Date.now(),
   });
 }

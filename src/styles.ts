@@ -2,9 +2,10 @@ import { createGlobalStyle } from 'styled-components';
 
 export const GlobalStyle = createGlobalStyle`
   :root {
+    --wedding-section-bg: #FFF8F5;
     font-family: 'Noto Sans', sans-serif;
     color: #65514d;
-    background: #f8eee8;
+    background: var(--wedding-section-bg);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
   }
@@ -20,7 +21,7 @@ export const GlobalStyle = createGlobalStyle`
   body {
     margin: 0;
     min-width: 320px;
-    background: #f8eee8;
+    background: var(--wedding-section-bg);
   }
 
   button,

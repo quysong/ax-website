@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" preserveAspectRatio="none">
+  <defs>
+    <filter id="edge">
+      <feTurbulence baseFrequency=".06" numOctaves="4" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="8"/>
+    </filter>
+    <filter id="fibres">
+      <feTurbulence baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/>
+    </filter>
+    <radialGradient id="cream"><stop stop-color="#ffeed7"/><stop offset="1" stop-color="#edcfac"/></radialGradient>
+  </defs>
+  <g filter="url(#edge)">
+    <rect x="6" y="5" width="388" height="490" rx="5" fill="url(#cream)"/>
+    <rect x="6" y="5" width="388" height="490" filter="url(#fibres)" opacity=".24"/>
+  </g>
+</svg>

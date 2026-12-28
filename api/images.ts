@@ -1,13 +1,26 @@
-import { getManagedImageUrls } from "../src/blob-images.js";
+import { getWeddingPublicState } from "../src/blob-images.js";
 
 export async function GET(): Promise<Response> {
   try {
-    const images = await getManagedImageUrls();
+    const state = await getWeddingPublicState();
     return Response.json(
-      { images },
+      {
+        images: state.images,
+        config: {
+          heroBackgroundDesktop: state.heroBackgroundDesktop,
+          heroBackgroundMobile: state.heroBackgroundMobile,
+          retroOrder: state.retroOrder,
+          story: state.story,
+          storyLeftOrder: state.storyLeftOrder,
+          storyRightOrder: state.storyRightOrder,
+          albumOrder: state.albumOrder,
+          album: state.album,
+          gift: state.gift,
+        },
+      },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+          "Cache-Control": "no-store, max-age=0",
           "Content-Type": "application/json; charset=utf-8",
         },
       },
